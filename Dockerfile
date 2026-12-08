@@ -20,10 +20,7 @@
 # Tunable paths (ARG, all with sane defaults):
 #   LORAS_DIR         build-context dir with private LoRA files (default loras)
 #   LORAS_HF_REPO     HF <user>/<repo> with the private LoRA files at repo root
-#   NVIDIA_ICD_JSON   stock NVIDIA Vulkan ICD to patch (default
-#                     /etc/vulkan/icd.d/nvidia_icd.json)
-#   VULKAN_ICD_JSON   EGL-flavored ICD to generate (default
-#                     /workspace/runpod-slim/nvidia-egl-icd.json)
+# Vulkan ICD paths can be configured at container startup; see README.md.
 #
 # Optional: attach a RunPod network volume to the endpoint; start_altushki.sh
 # then prefers models/<dir> from the volume (MODELS_VOLUME_DIR, default
@@ -44,22 +41,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # ------------------------------------------------- Vulkan ICD (GLSL/postproc)
-# GLSLShader nodes render through Vulkan. The stock NVIDIA ICD references
-# libGLX_nvidia.so.0, which is absent in headless server images; rewrite it
-# to libEGL_nvidia.so.0 and point the loader (VK_DRIVER_FILES) at the result.
-ARG NVIDIA_ICD_JSON=/etc/vulkan/icd.d/nvidia_icd.json
-ARG VULKAN_ICD_JSON=/workspace/runpod-slim/nvidia-egl-icd.json
-RUN mkdir -p "$(dirname "${VULKAN_ICD_JSON}")" \
-  && icd_src="" \
-  && for p in "${NVIDIA_ICD_JSON}" /usr/share/vulkan/icd.d/nvidia_icd.json; do \
-       if [ -f "$p" ]; then icd_src="$p"; break; fi; \
-     done \
-  && { [ -n "$icd_src" ] || { echo "ERROR: nvidia_icd.json not found; set NVIDIA_ICD_JSON" >&2; exit 1; }; } \
-  && sed 's/libGLX_nvidia\.so\.0/libEGL_nvidia.so.0/' "$icd_src" > "${VULKAN_ICD_JSON}" \
-  && grep -q 'libEGL_nvidia\.so\.0' "${VULKAN_ICD_JSON}"
-
-ENV VK_DRIVER_FILES="${VULKAN_ICD_JSON}" \
-    VK_ICD_FILENAMES="${VULKAN_ICD_JSON}"
+# NVIDIA driver files may only be available after the container starts.
+# start_altushki.sh prepares the EGL ICD and sets the Vulkan loader paths.
 
 # download_models.sh pulls the private LoRA repo with the HF CLI; make sure it
 # is present in the base-image venv.

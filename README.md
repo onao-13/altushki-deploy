@@ -40,20 +40,21 @@ RunPod Serverless-деплой для workflow `altushki_v2_api.json` (Krea 2, �
 | `LORAS_DIR` (ARG) | нет | Каталог в контексте сборки с приватными LoRA (по умолчанию `loras`) |
 | `LORAS_HF_REPO` (ARG) | по ситуации | id единого HF-репозитория `<user>/<repo>` с приватными LoRA в корне; источник для `AMTR_epoch_4` и фолбэк для `nastya_000002250`. Загрузка — HF CLI (`hf download`), `HF_TOKEN` CLI читает из окружения сам |
 | `HF_TOKEN` (build secret) | нет | Токен HuggingFace; нужен, только если `LORAS_HF_REPO` приватный (`--secret id=hf_token,env=HF_TOKEN`) |
-| `NVIDIA_ICD_JSON` (ARG) | нет | Путь к стоковому NVIDIA Vulkan ICD внутри образа (по умолчанию `/etc/vulkan/icd.d/nvidia_icd.json`) |
-| `VULKAN_ICD_JSON` (ARG) | нет | Куда положить пропатченный EGL-ICD (по умолчанию `/workspace/runpod-slim/nvidia-egl-icd.json`) |
 
 ### Рантайм (контейнер)
 
 | Переменная | По умолчанию | Описание |
 |---|---|---|
-| `VK_DRIVER_FILES` | `${VULKAN_ICD_JSON}` (зашит в образ) | Путь к EGL-версии NVIDIA ICD; нужен для `GLSLShader` и постпроцессинга. Дублируется в `VK_ICD_FILENAMES` для совместимости с версиями Vulkan loader |
+| `NVIDIA_ICD_JSON` | `/etc/vulkan/icd.d/nvidia_icd.json` | Исходный NVIDIA ICD внутри запущенного контейнера; запасной путь — `/usr/share/vulkan/icd.d/nvidia_icd.json` |
+| `VULKAN_ICD_JSON` | `/runpod-volume/nvidia-egl-icd.json` при подключённом томе, иначе `/workspace/runpod-slim/nvidia-egl-icd.json` | Куда сохранить подготовленный EGL ICD; существующий файл с `libEGL_nvidia.so.0` используется повторно |
+| `VK_DRIVER_FILES` | путь `VULKAN_ICD_JSON` | Явно заданный путь используется как есть и отключает автоматическую подготовку ICD |
+| `VK_ICD_FILENAMES` | значение `VK_DRIVER_FILES` | Путь для совместимости с версиями Vulkan loader; явное значение сохраняется |
 | `MODELS_VOLUME_DIR` | `/runpod-volume/models` | Каталог network volume; если существует, каталоги моделей линкуются в `/comfyui/models` вместо бэктых в образ |
 | `CIVITAI_TOKEN` | — | Нужен только если на старте чего-то не хватает и это качается с Civitai |
 | `LORAS_HF_REPO` / `HF_TOKEN` | — | Приватный HF-репозиторий с LoRA (файлы в корне) и токен к нему; дозагрузка приватных LoRA на старте через HF CLI (`hf download`), когда их нет ни в образе, ни на volume |
 | `SKIP_MODEL_CHECK` | `0` | `1` — пропустить все проверки/загрузки и сразу передать управление `/start.sh` |
 
-Проверка ICD на старте: если `VK_DRIVER_FILES` указывает на несуществующий файл, в лог пишется WARNING (не фатально), но `GLSLShader`-ноды работать не будут.
+ICD подготавливается при старте до проверки моделей. Если исходного файла нет или его не удалось преобразовать, в лог пишется WARNING, а контейнер продолжает запуск; работа `GLSLShader` при этом не гарантирована. Сохранение между воркерами требует подключённого и доступного для записи network volume. Существование ICD само по себе не подтверждает доступность NVIDIA Vulkan-драйвера.
 
 ## Сборка
 

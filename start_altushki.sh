@@ -21,9 +21,46 @@ COMFY_MODELS=/comfyui/models
 
 log() { echo "start_altushki: $*"; }
 
-# GLSL/postprocessing nodes need the EGL-flavored NVIDIA Vulkan ICD.
-if [ -n "${VK_DRIVER_FILES:-}" ] && [ ! -f "$VK_DRIVER_FILES" ]; then
-  log "WARNING: VK_DRIVER_FILES=$VK_DRIVER_FILES does not exist; GLSLShader nodes will fail" >&2
+# Preserve an explicitly configured loader path. Otherwise reuse an EGL ICD
+# on the attached network volume, or use container storage when none is mounted.
+custom_vk_driver="${VK_DRIVER_FILES:-}"
+if [ -z "$custom_vk_driver" ]; then
+  if [ -n "${VULKAN_ICD_JSON:-}" ]; then
+    VK_DRIVER_FILES="$VULKAN_ICD_JSON"
+  elif [ -d /runpod-volume ]; then
+    VK_DRIVER_FILES=/runpod-volume/nvidia-egl-icd.json
+  else
+    VK_DRIVER_FILES=/workspace/runpod-slim/nvidia-egl-icd.json
+  fi
+fi
+export VK_DRIVER_FILES
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-$VK_DRIVER_FILES}"
+
+if [ -n "$custom_vk_driver" ]; then
+  if [ ! -f "$VK_DRIVER_FILES" ]; then
+    log "WARNING: VK_DRIVER_FILES=$VK_DRIVER_FILES does not exist; GLSLShader nodes may fail" >&2
+  fi
+elif ! grep -q 'libEGL_nvidia\.so\.0' "$VK_DRIVER_FILES" 2>/dev/null; then
+  icd_src=""
+  for p in "${NVIDIA_ICD_JSON:-/etc/vulkan/icd.d/nvidia_icd.json}" /usr/share/vulkan/icd.d/nvidia_icd.json; do
+    if [ -f "$p" ]; then icd_src="$p"; break; fi
+  done
+  if [ -n "$icd_src" ] && [ "$icd_src" != "$VK_DRIVER_FILES" ]; then
+    icd_tmp=""
+    if mkdir -p "$(dirname "$VK_DRIVER_FILES")" \
+      && icd_tmp="$(mktemp "${VK_DRIVER_FILES}.XXXXXX")" \
+      && sed 's/libGLX_nvidia\.so\.0/libEGL_nvidia.so.0/' "$icd_src" > "$icd_tmp" \
+      && grep -q 'libEGL_nvidia\.so\.0' "$icd_tmp" \
+      && chmod 644 "$icd_tmp" \
+      && mv -f "$icd_tmp" "$VK_DRIVER_FILES"; then
+      log "prepared Vulkan ICD at $VK_DRIVER_FILES"
+    else
+      [ -z "$icd_tmp" ] || rm -f "$icd_tmp"
+      log "WARNING: failed to prepare Vulkan ICD from $icd_src; GLSLShader nodes may fail" >&2
+    fi
+  else
+    log "WARNING: NVIDIA Vulkan ICD source not found or equals destination; GLSLShader nodes may fail" >&2
+  fi
 fi
 
 if [ "${SKIP_MODEL_CHECK:-0}" = "1" ]; then
