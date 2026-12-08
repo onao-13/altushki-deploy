@@ -1,0 +1,1157 @@
+{
+  "84": {
+    "inputs": {
+      "switch": true,
+      "on_false": [
+        "1391",
+        0
+      ],
+      "on_true": [
+        "85",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Enable nastya"
+    }
+  },
+  "85": {
+    "inputs": {
+      "lora_name": "nastya_000002250.safetensors",
+      "strength_model": 1,
+      "model": [
+        "1391",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Load LoRA"
+    }
+  },
+  "88": {
+    "inputs": {
+      "ckpt_name": "BSS_DesireX4_Amateur_INT8_ConvRot.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": {
+      "title": "Load BSSX4"
+    }
+  },
+  "89": {
+    "inputs": {
+      "lora_name": "AMTR_epoch_4.safetensors",
+      "strength_model": 1,
+      "model": [
+        "88",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Load LoRA"
+    }
+  },
+  "90": {
+    "inputs": {
+      "lora_name": "BSS_AJlbTyIIIKu_V20_Krea2.safetensors",
+      "strength_model": 0.7,
+      "model": [
+        "89",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Load LoRA"
+    }
+  },
+  "95": {
+    "inputs": {
+      "seed": [
+        "123",
+        0
+      ],
+      "steps": [
+        "1397:1407",
+        0
+      ],
+      "cfg": [
+        "1397:1401",
+        0
+      ],
+      "sampler_name": "euler_ancestral",
+      "scheduler": "karras",
+      "denoise": [
+        "1397:127",
+        0
+      ],
+      "model": [
+        "84",
+        0
+      ],
+      "positive": [
+        "1390:159",
+        0
+      ],
+      "negative": [
+        "1390:160",
+        0
+      ],
+      "latent_image": [
+        "1397:111",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler (origin)"
+    }
+  },
+  "96": {
+    "inputs": {
+      "image": "Office siren or your worst nightmare.jpeg"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load reference"
+    }
+  },
+  "101": {
+    "inputs": {
+      "samples": [
+        "1439",
+        0
+      ],
+      "vae": [
+        "109",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "109": {
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "110": {
+    "inputs": {
+      "clip_name": "Huihui-Qwen3-VL-4B-Instruct-abliterated-fp8_scaled.safetensors",
+      "type": "krea2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Load CLIP"
+    }
+  },
+  "113": {
+    "inputs": {
+      "value": 1024
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Image width"
+    }
+  },
+  "114": {
+    "inputs": {
+      "value": 1792
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Image height"
+    }
+  },
+  "123": {
+    "inputs": {
+      "seed": 934855993489483
+    },
+    "class_type": "SeedNode",
+    "_meta": {
+      "title": "Seed"
+    }
+  },
+  "125": {
+    "inputs": {
+      "filename_prefix": "altushki_v2_raw",
+      "images": [
+        "101",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "155": {
+    "inputs": {
+      "seed": 1120
+    },
+    "class_type": "SeedNode",
+    "_meta": {
+      "title": "Seed"
+    }
+  },
+  "156": {
+    "inputs": {
+      "value": ""
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "Prompt (positive)"
+    }
+  },
+  "157": {
+    "inputs": {
+      "value": "deformed anatomy, distorted face, asymmetrical eyes, malformed hands, fused fingers, extra fingers, extra limbs, missing limbs, unnatural body proportions, duplicate body parts, plastic skin, overly smooth skin, excessive retouching, blurry face, low detail, artifacts, watermark, text, change clother"
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "Prompt (negative)"
+    }
+  },
+  "1389": {
+    "inputs": {
+      "filename_prefix": "altushki_v2_postp-rocs",
+      "images": [
+        "1388:992",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "1391": {
+    "inputs": {
+      "switch": true,
+      "on_false": [
+        "89",
+        0
+      ],
+      "on_true": [
+        "90",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Enable alt"
+    }
+  },
+  "1395": {
+    "inputs": {
+      "value": 4
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Scale Index"
+    }
+  },
+  "1438": {
+    "inputs": {
+      "seed": [
+        "123",
+        0
+      ],
+      "steps": [
+        "1397:1407",
+        0
+      ],
+      "cfg": [
+        "1397:1401",
+        0
+      ],
+      "sampler_name": "euler_ancestral",
+      "scheduler": "simple",
+      "denoise": [
+        "1397:127",
+        0
+      ],
+      "model": [
+        "84",
+        0
+      ],
+      "positive": [
+        "1390:159",
+        0
+      ],
+      "negative": [
+        "1390:160",
+        0
+      ],
+      "latent_image": [
+        "1397:111",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler (reference)"
+    }
+  },
+  "1439": {
+    "inputs": {
+      "switch": [
+        "1440",
+        0
+      ],
+      "on_false": [
+        "95",
+        0
+      ],
+      "on_true": [
+        "1438",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "If/Else Switch"
+    }
+  },
+  "1440": {
+    "inputs": {
+      "value": true
+    },
+    "class_type": "PrimitiveBoolean",
+    "_meta": {
+      "title": "Use reference"
+    }
+  },
+  "1390:158": {
+    "inputs": {
+      "source": [
+        "1390:154",
+        0
+      ]
+    },
+    "class_type": "PreviewAny",
+    "_meta": {
+      "title": "Preview as Text"
+    }
+  },
+  "1390:154": {
+    "inputs": {
+      "prompt": [
+        "156",
+        0
+      ],
+      "max_length": 512,
+      "sampling_mode": "on",
+      "sampling_mode.temperature": 0.7,
+      "sampling_mode.top_k": 64,
+      "sampling_mode.top_p": 0.9,
+      "sampling_mode.min_p": 0.05,
+      "sampling_mode.repetition_penalty": 1.15,
+      "sampling_mode.seed": [
+        "155",
+        0
+      ],
+      "sampling_mode.presence_penalty": 0,
+      "thinking": true,
+      "use_default_template": true,
+      "mtp": "auto",
+      "clip": [
+        "110",
+        0
+      ]
+    },
+    "class_type": "TextGenerate",
+    "_meta": {
+      "title": "Generate Text",
+      "cnr_id": "comfy-core",
+      "ver": "0.25.0"
+    }
+  },
+  "1390:159": {
+    "inputs": {
+      "text": [
+        "1390:154",
+        0
+      ],
+      "clip": [
+        "110",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Prompt (positive enhance)"
+    }
+  },
+  "1390:160": {
+    "inputs": {
+      "text": [
+        "157",
+        0
+      ],
+      "clip": [
+        "110",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "Prompt (negative)"
+    }
+  },
+  "1397:127": {
+    "inputs": {
+      "switch": [
+        "1440",
+        0
+      ],
+      "on_false": [
+        "1397:129",
+        0
+      ],
+      "on_true": [
+        "1397:131",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Denoise settings"
+    }
+  },
+  "1397:129": {
+    "inputs": {
+      "value": 1
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Denoise (origin)"
+    }
+  },
+  "1397:131": {
+    "inputs": {
+      "value": 0.5
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Denoise (reference)"
+    }
+  },
+  "1397:112": {
+    "inputs": {
+      "width": [
+        "113",
+        0
+      ],
+      "height": [
+        "114",
+        0
+      ],
+      "batch_size": 1
+    },
+    "class_type": "EmptyLatentImage",
+    "_meta": {
+      "title": "Empty Latent Image (origin)"
+    }
+  },
+  "1397:97": {
+    "inputs": {
+      "pixels": [
+        "1397:1413",
+        0
+      ],
+      "vae": [
+        "109",
+        0
+      ]
+    },
+    "class_type": "VAEEncode",
+    "_meta": {
+      "title": "VAE Encode Reference"
+    }
+  },
+  "1397:111": {
+    "inputs": {
+      "switch": [
+        "1440",
+        0
+      ],
+      "on_false": [
+        "1397:112",
+        0
+      ],
+      "on_true": [
+        "1397:97",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Use Reference Photo Switch"
+    }
+  },
+  "1397:1401": {
+    "inputs": {
+      "switch": [
+        "1440",
+        0
+      ],
+      "on_false": [
+        "1397:1410",
+        0
+      ],
+      "on_true": [
+        "1397:1411",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Denoise settings"
+    }
+  },
+  "1397:1407": {
+    "inputs": {
+      "switch": [
+        "1440",
+        0
+      ],
+      "on_false": [
+        "1397:1409",
+        0
+      ],
+      "on_true": [
+        "1397:1408",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Steps settings"
+    }
+  },
+  "1397:1408": {
+    "inputs": {
+      "value": 8
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Steps (reference)"
+    }
+  },
+  "1397:1409": {
+    "inputs": {
+      "value": 16
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Steps (origin)"
+    }
+  },
+  "1397:1410": {
+    "inputs": {
+      "value": 1.2
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Cfg (origin)"
+    }
+  },
+  "1397:1411": {
+    "inputs": {
+      "value": 3
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Cfg (reference)"
+    }
+  },
+  "1397:1413": {
+    "inputs": {
+      "upscale_method": "nearest-exact",
+      "width": [
+        "113",
+        0
+      ],
+      "height": [
+        "114",
+        0
+      ],
+      "crop": "center",
+      "image": [
+        "96",
+        0
+      ]
+    },
+    "class_type": "ImageScale",
+    "_meta": {
+      "title": "Upscale Image"
+    }
+  },
+  "1388:979": {
+    "inputs": {
+      "fragment_shader": "#version 300 es\nprecision highp float;\n\nuniform sampler2D u_image0;\nuniform vec2 u_resolution;\nuniform float u_float0; // grain amount      [0.0 – 1.0]   typical: 0.2–0.8\nuniform float u_float1; // grain size        [0.3 – 3.0]   lower = finer grain\nuniform float u_float2; // color amount      [0.0 – 1.0]   0 = monochrome, 1 = RGB grain\nuniform float u_float3; // luminance bias    [0.0 – 1.0]   0 = uniform, 1 = shadows only\nuniform int   u_int0;   // noise mode        [0 or 1]      0 = smooth, 1 = grainy\n\nin vec2 v_texCoord;\nlayout(location = 0) out vec4 fragColor0;\n\n// High-quality integer hash (pcg-like)\nuint pcg(uint v) {\n    uint state = v * 747796405u + 2891336453u;\n    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;\n    return (word >> 22u) ^ word;\n}\n\n// 2D -> 1D hash input\nuint hash2d(uvec2 p) {\n    return pcg(p.x + pcg(p.y));\n}\n\n// Hash to float [0, 1]\nfloat hashf(uvec2 p) {\n    return float(hash2d(p)) / float(0xffffffffu);\n}\n\n// Hash to float with offset (for RGB channels)\nfloat hashf(uvec2 p, uint offset) {\n    return float(pcg(hash2d(p) + offset)) / float(0xffffffffu);\n}\n\n// Convert uniform [0,1] to roughly Gaussian distribution\n// Using simple approximation: average of multiple samples\nfloat toGaussian(uvec2 p) {\n    float sum = hashf(p, 0u) + hashf(p, 1u) + hashf(p, 2u) + hashf(p, 3u);\n    return (sum - 2.0) * 0.7;  // Centered, scaled\n}\n\nfloat toGaussian(uvec2 p, uint offset) {\n    float sum = hashf(p, offset) + hashf(p, offset + 1u) \n              + hashf(p, offset + 2u) + hashf(p, offset + 3u);\n    return (sum - 2.0) * 0.7;\n}\n\n// Smooth noise with better interpolation\nfloat smoothNoise(vec2 p) {\n    vec2 i = floor(p);\n    vec2 f = fract(p);\n    \n    // Quintic interpolation (less banding than cubic)\n    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);\n    \n    uvec2 ui = uvec2(i);\n    float a = toGaussian(ui);\n    float b = toGaussian(ui + uvec2(1u, 0u));\n    float c = toGaussian(ui + uvec2(0u, 1u));\n    float d = toGaussian(ui + uvec2(1u, 1u));\n    \n    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);\n}\n\nfloat smoothNoise(vec2 p, uint offset) {\n    vec2 i = floor(p);\n    vec2 f = fract(p);\n    \n    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);\n    \n    uvec2 ui = uvec2(i);\n    float a = toGaussian(ui, offset);\n    float b = toGaussian(ui + uvec2(1u, 0u), offset);\n    float c = toGaussian(ui + uvec2(0u, 1u), offset);\n    float d = toGaussian(ui + uvec2(1u, 1u), offset);\n    \n    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);\n}\n\nvoid main() {\n    vec4 color = texture(u_image0, v_texCoord);\n    \n    // Luminance (Rec.709)\n    float luma = dot(color.rgb, vec3(0.2126, 0.7152, 0.0722));\n    \n    // Grain UV (resolution-independent)\n    vec2 grainUV = v_texCoord * u_resolution / max(u_float1, 0.01);\n    uvec2 grainPixel = uvec2(grainUV);\n    \n    float g;\n    vec3 grainRGB;\n    \n    if (u_int0 == 1) {\n        // Grainy mode: pure hash noise (no interpolation = no banding)\n        g = toGaussian(grainPixel);\n        grainRGB = vec3(\n            toGaussian(grainPixel, 100u),\n            toGaussian(grainPixel, 200u),\n            toGaussian(grainPixel, 300u)\n        );\n    } else {\n        // Smooth mode: interpolated with quintic curve\n        g = smoothNoise(grainUV);\n        grainRGB = vec3(\n            smoothNoise(grainUV, 100u),\n            smoothNoise(grainUV, 200u),\n            smoothNoise(grainUV, 300u)\n        );\n    }\n    \n    // Luminance weighting (less grain in highlights)\n    float lumWeight = mix(1.0, 1.0 - luma, clamp(u_float3, 0.0, 1.0));\n    \n    // Strength\n    float strength = u_float0 * 0.15;\n    \n    // Color vs monochrome grain\n    vec3 grainColor = mix(vec3(g), grainRGB, clamp(u_float2, 0.0, 1.0));\n    \n    color.rgb += grainColor * strength * lumWeight;\n    fragColor0 = vec4(clamp(color.rgb, 0.0, 1.0), color.a);\n}\n",
+      "size_mode": "from_input",
+      "images.image0": [
+        "1388:975",
+        0
+      ],
+      "floats.u_float0": [
+        "1388:981",
+        0
+      ],
+      "floats.u_float1": [
+        "1388:982",
+        0
+      ],
+      "floats.u_float2": [
+        "1388:983",
+        0
+      ],
+      "floats.u_float3": [
+        "1388:984",
+        0
+      ],
+      "ints.u_int0": [
+        "1388:980",
+        1
+      ]
+    },
+    "class_type": "GLSLShader",
+    "_meta": {
+      "title": "GLSL Shader",
+      "cnr_id": "comfy-core",
+      "ver": "0.27.0"
+    }
+  },
+  "1388:1023": {
+    "inputs": {
+      "fragment_shader": "#version 300 es\nprecision highp float;\n\nuniform sampler2D u_image0;\nuniform int u_int0;      // Mode: 0=Master, 1=Reds, 2=Yellows, 3=Greens, 4=Cyans, 5=Blues, 6=Magentas, 7=Colorize\nuniform int u_int1;      // Color Space: 0=HSL, 1=HSB/HSV\nuniform float u_float0;  // Hue (-180 to 180)\nuniform float u_float1;  // Saturation (-100 to 100)\nuniform float u_float2;  // Lightness/Brightness (-100 to 100)\nuniform float u_float3;  // Overlap (0 to 100) - feathering between adjacent color ranges\n\nin vec2 v_texCoord;\nout vec4 fragColor;\n\n// Color range modes\nconst int MODE_MASTER   = 0;\nconst int MODE_RED      = 1;\nconst int MODE_YELLOW   = 2;\nconst int MODE_GREEN    = 3;\nconst int MODE_CYAN     = 4;\nconst int MODE_BLUE     = 5;\nconst int MODE_MAGENTA  = 6;\nconst int MODE_COLORIZE = 7;\n\n// Color space modes\nconst int COLORSPACE_HSL = 0;\nconst int COLORSPACE_HSB = 1;\n\nconst float EPSILON = 0.0001;\n\n//=============================================================================\n// RGB <-> HSL Conversions\n//=============================================================================\n\nvec3 rgb2hsl(vec3 c) {\n    float maxC = max(max(c.r, c.g), c.b);\n    float minC = min(min(c.r, c.g), c.b);\n    float delta = maxC - minC;\n\n    float h = 0.0;\n    float s = 0.0;\n    float l = (maxC + minC) * 0.5;\n\n    if (delta > EPSILON) {\n        s = l < 0.5\n            ? delta / (maxC + minC)\n            : delta / (2.0 - maxC - minC);\n\n        if (maxC == c.r) {\n            h = (c.g - c.b) / delta + (c.g < c.b ? 6.0 : 0.0);\n        } else if (maxC == c.g) {\n            h = (c.b - c.r) / delta + 2.0;\n        } else {\n            h = (c.r - c.g) / delta + 4.0;\n        }\n        h /= 6.0;\n    }\n\n    return vec3(h, s, l);\n}\n\nfloat hue2rgb(float p, float q, float t) {\n    t = fract(t);\n    if (t < 1.0/6.0) return p + (q - p) * 6.0 * t;\n    if (t < 0.5)       return q;\n    if (t < 2.0/3.0)   return p + (q - p) * (2.0/3.0 - t) * 6.0;\n    return p;\n}\n\nvec3 hsl2rgb(vec3 hsl) {\n    if (hsl.y < EPSILON) return vec3(hsl.z);\n\n    float q = hsl.z < 0.5\n        ? hsl.z * (1.0 + hsl.y)\n        : hsl.z + hsl.y - hsl.z * hsl.y;\n    float p = 2.0 * hsl.z - q;\n\n    return vec3(\n        hue2rgb(p, q, hsl.x + 1.0/3.0),\n        hue2rgb(p, q, hsl.x),\n        hue2rgb(p, q, hsl.x - 1.0/3.0)\n    );\n}\n\nvec3 rgb2hsb(vec3 c) {\n    float maxC = max(max(c.r, c.g), c.b);\n    float minC = min(min(c.r, c.g), c.b);\n    float delta = maxC - minC;\n\n    float h = 0.0;\n    float s = (maxC > EPSILON) ? delta / maxC : 0.0;\n    float b = maxC;\n\n    if (delta > EPSILON) {\n        if (maxC == c.r) {\n            h = (c.g - c.b) / delta + (c.g < c.b ? 6.0 : 0.0);\n        } else if (maxC == c.g) {\n            h = (c.b - c.r) / delta + 2.0;\n        } else {\n            h = (c.r - c.g) / delta + 4.0;\n        }\n        h /= 6.0;\n    }\n\n    return vec3(h, s, b);\n}\n\nvec3 hsb2rgb(vec3 hsb) {\n    vec3 rgb = clamp(abs(mod(hsb.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);\n    return hsb.z * mix(vec3(1.0), rgb, hsb.y);\n}\n\n//=============================================================================\n// Color Range Weight Calculation\n//=============================================================================\n\nfloat hueDistance(float a, float b) {\n    float d = abs(a - b);\n    return min(d, 1.0 - d);\n}\n\nfloat getHueWeight(float hue, float center, float overlap) {\n    float baseWidth = 1.0 / 6.0;\n    float feather = baseWidth * overlap;\n\n    float d = hueDistance(hue, center);\n\n    float inner = baseWidth * 0.5;\n    float outer = inner + feather;\n\n    return 1.0 - smoothstep(inner, outer, d);\n}\n\nfloat getModeWeight(float hue, int mode, float overlap) {\n    if (mode == MODE_MASTER || mode == MODE_COLORIZE) return 1.0;\n\n    if (mode == MODE_RED) {\n        return max(\n            getHueWeight(hue, 0.0, overlap),\n            getHueWeight(hue, 1.0, overlap)\n        );\n    }\n\n    float center = float(mode - 1) / 6.0;\n    return getHueWeight(hue, center, overlap);\n}\n\n//=============================================================================\n// Adjustment Functions\n//=============================================================================\n\nfloat adjustLightness(float l, float amount) {\n    return amount > 0.0\n        ? l + (1.0 - l) * amount\n        : l + l * amount;\n}\n\nfloat adjustBrightness(float b, float amount) {\n    return clamp(b + amount, 0.0, 1.0);\n}\n\nfloat adjustSaturation(float s, float amount) {\n    return amount > 0.0\n        ? s + (1.0 - s) * amount\n        : s + s * amount;\n}\n\nvec3 colorize(vec3 rgb, float hue, float sat, float light) {\n    float lum = dot(rgb, vec3(0.299, 0.587, 0.114));\n    float l = adjustLightness(lum, light);\n\n    vec3 hsl = vec3(fract(hue), clamp(sat, 0.0, 1.0), clamp(l, 0.0, 1.0));\n    return hsl2rgb(hsl);\n}\n\n//=============================================================================\n// Main\n//=============================================================================\n\nvoid main() {\n    vec4 original = texture(u_image0, v_texCoord);\n\n    float hueShift   = u_float0 / 360.0;   // -180..180 -> -0.5..0.5\n    float satAmount  = u_float1 / 100.0;   // -100..100 -> -1..1\n    float lightAmount= u_float2 / 100.0;   // -100..100 -> -1..1\n    float overlap    = u_float3 / 100.0;   // 0..100 -> 0..1\n\n    vec3 result;\n\n    if (u_int0 == MODE_COLORIZE) {\n        result = colorize(original.rgb, hueShift, satAmount, lightAmount);\n        fragColor = vec4(result, original.a);\n        return;\n    }\n\n    vec3 hsx = (u_int1 == COLORSPACE_HSL)\n        ? rgb2hsl(original.rgb)\n        : rgb2hsb(original.rgb);\n\n    float weight = getModeWeight(hsx.x, u_int0, overlap);\n\n    if (u_int0 != MODE_MASTER && hsx.y < EPSILON) {\n        weight = 0.0;\n    }\n\n    if (weight > EPSILON) {\n        float h = fract(hsx.x + hueShift * weight);\n        float s = clamp(adjustSaturation(hsx.y, satAmount * weight), 0.0, 1.0);\n        float v = (u_int1 == COLORSPACE_HSL)\n            ? clamp(adjustLightness(hsx.z, lightAmount * weight), 0.0, 1.0)\n            : clamp(adjustBrightness(hsx.z, lightAmount * weight), 0.0, 1.0);\n\n        vec3 adjusted = vec3(h, s, v);\n        result = (u_int1 == COLORSPACE_HSL)\n            ? hsl2rgb(adjusted)\n            : hsb2rgb(adjusted);\n    } else {\n        result = original.rgb;\n    }\n\n    fragColor = vec4(result, original.a);\n}\n",
+      "size_mode": "from_input",
+      "images.image0": [
+        "1388:1015",
+        0
+      ],
+      "floats.u_float0": [
+        "1388:1022",
+        0
+      ],
+      "floats.u_float1": [
+        "1388:1074",
+        0
+      ],
+      "floats.u_float2": [
+        "1388:1020",
+        0
+      ],
+      "floats.u_float3": [
+        "1388:1019",
+        0
+      ],
+      "ints.u_int0": [
+        "1388:1018",
+        1
+      ],
+      "ints.u_int1": [
+        "1388:1017",
+        1
+      ]
+    },
+    "class_type": "GLSLShader",
+    "_meta": {
+      "title": "GLSL Shader",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1027": {
+    "inputs": {
+      "fragment_shader": "#version 300 es\nprecision mediump float;\n\nuniform sampler2D u_image0;\nuniform int u_int0;      // Blend mode\nuniform int u_int1;      // Color tint\nuniform float u_float0;  // Intensity\nuniform float u_float1;  // Radius\nuniform float u_float2;  // Threshold\n\nin vec2 v_texCoord;\nout vec4 fragColor;\n\nconst int BLEND_ADD      = 0;\nconst int BLEND_SCREEN   = 1;\nconst int BLEND_SOFT     = 2;\nconst int BLEND_OVERLAY  = 3;\nconst int BLEND_LIGHTEN  = 4;\n\nconst float GOLDEN_ANGLE = 2.39996323;\nconst int MAX_SAMPLES = 48;\nconst vec3 LUMA = vec3(0.299, 0.587, 0.114);\n\nfloat hash(vec2 p) {\n    p = fract(p * vec2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\n\nvec3 hexToRgb(int h) {\n    return vec3(\n        float((h >> 16) & 255),\n        float((h >> 8) & 255),\n        float(h & 255)\n    ) * (1.0 / 255.0);\n}\n\nvec3 blend(vec3 base, vec3 glow, int mode) {\n    if (mode == BLEND_SCREEN) {\n        return 1.0 - (1.0 - base) * (1.0 - glow);\n    }\n    if (mode == BLEND_SOFT) {\n        return mix(\n            base - (1.0 - 2.0 * glow) * base * (1.0 - base),\n            base + (2.0 * glow - 1.0) * (sqrt(base) - base),\n            step(0.5, glow)\n        );\n    }\n    if (mode == BLEND_OVERLAY) {\n        return mix(\n            2.0 * base * glow,\n            1.0 - 2.0 * (1.0 - base) * (1.0 - glow),\n            step(0.5, base)\n        );\n    }\n    if (mode == BLEND_LIGHTEN) {\n        return max(base, glow);\n    }\n    return base + glow;\n}\n\nvoid main() {\n    vec4 original = texture(u_image0, v_texCoord);\n    \n    float intensity = u_float0 * 0.05;\n    float radius = u_float1 * u_float1 * 0.012;\n    \n    if (intensity < 0.001 || radius < 0.1) {\n        fragColor = original;\n        return;\n    }\n    \n    float threshold = 1.0 - u_float2 * 0.01;\n    float t0 = threshold - 0.15;\n    float t1 = threshold + 0.15;\n    \n    vec2 texelSize = 1.0 / vec2(textureSize(u_image0, 0));\n    float radius2 = radius * radius;\n    \n    float sampleScale = clamp(radius * 0.75, 0.35, 1.0);\n    int samples = int(float(MAX_SAMPLES) * sampleScale);\n    \n    float noise = hash(gl_FragCoord.xy);\n    float angleOffset = noise * GOLDEN_ANGLE;\n    float radiusJitter = 0.85 + noise * 0.3;\n    \n    float ca = cos(GOLDEN_ANGLE);\n    float sa = sin(GOLDEN_ANGLE);\n    vec2 dir = vec2(cos(angleOffset), sin(angleOffset));\n    \n    vec3 glow = vec3(0.0);\n    float totalWeight = 0.0;\n    \n    // Center tap\n    float centerMask = smoothstep(t0, t1, dot(original.rgb, LUMA));\n    glow += original.rgb * centerMask * 2.0;\n    totalWeight += 2.0;\n    \n    for (int i = 1; i < MAX_SAMPLES; i++) {\n        if (i >= samples) break;\n        \n        float fi = float(i);\n        float dist = sqrt(fi / float(samples)) * radius * radiusJitter;\n        \n        vec2 offset = dir * dist * texelSize;\n        vec3 c = texture(u_image0, v_texCoord + offset).rgb;\n        float mask = smoothstep(t0, t1, dot(c, LUMA));\n        \n        float w = 1.0 - (dist * dist) / (radius2 * 1.5);\n        w = max(w, 0.0);\n        w *= w;\n        \n        glow += c * mask * w;\n        totalWeight += w;\n        \n        dir = vec2(\n            dir.x * ca - dir.y * sa,\n            dir.x * sa + dir.y * ca\n        );\n    }\n    \n    glow *= intensity / max(totalWeight, 0.001);\n    \n    if (u_int1 > 0) {\n        glow *= hexToRgb(u_int1);\n    }\n    \n    vec3 result = blend(original.rgb, glow, u_int0);\n    result += (noise - 0.5) * (1.0 / 255.0);\n    \n    fragColor = vec4(clamp(result, 0.0, 1.0), original.a);\n}",
+      "size_mode": "from_input",
+      "images.image0": [
+        "1388:978",
+        0
+      ],
+      "floats.u_float0": [
+        "1388:1028",
+        0
+      ],
+      "floats.u_float1": [
+        "1388:1029",
+        0
+      ],
+      "floats.u_float2": [
+        "1388:1030",
+        0
+      ],
+      "ints.u_int0": [
+        "1388:1032",
+        1
+      ],
+      "ints.u_int1": [
+        "1388:1031",
+        0
+      ]
+    },
+    "class_type": "GLSLShader",
+    "_meta": {
+      "title": "GLSL Shader",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:977": {
+    "inputs": {
+      "fragment_shader": "#version 300 es\nprecision highp float;\n\nuniform sampler2D u_image0;\nuniform float u_float0;  // strength [0.0 – 2.0] typical: 0.3–1.0\n\nin vec2 v_texCoord;\nlayout(location = 0) out vec4 fragColor0;\n\nvoid main() {\n    vec2 texel = 1.0 / vec2(textureSize(u_image0, 0));\n    \n    // Sample center and neighbors\n    vec4 center = texture(u_image0, v_texCoord);\n    vec4 top    = texture(u_image0, v_texCoord + vec2( 0.0, -texel.y));\n    vec4 bottom = texture(u_image0, v_texCoord + vec2( 0.0,  texel.y));\n    vec4 left   = texture(u_image0, v_texCoord + vec2(-texel.x,  0.0));\n    vec4 right  = texture(u_image0, v_texCoord + vec2( texel.x,  0.0));\n    \n    // Edge enhancement (Laplacian)\n    vec4 edges = center * 4.0 - top - bottom - left - right;\n    \n    // Add edges back scaled by strength\n    vec4 sharpened = center + edges * u_float0;\n    \n    fragColor0 = vec4(clamp(sharpened.rgb, 0.0, 1.0), center.a);\n}",
+      "size_mode": "from_input",
+      "images.image0": [
+        "1388:1024",
+        0
+      ],
+      "floats.u_float0": [
+        "1388:976",
+        0
+      ]
+    },
+    "class_type": "GLSLShader",
+    "_meta": {
+      "title": "GLSL Shader",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:972": {
+    "inputs": {
+      "fragment_shader": "#version 300 es\nprecision highp float;\n\nuniform sampler2D u_image0;\nuniform vec2 u_resolution;\nuniform int u_int0;      // Mode\nuniform float u_float0;  // Amount (0 to 100)\n\nin vec2 v_texCoord;\nout vec4 fragColor;\n\nconst int MODE_LINEAR   = 0;\nconst int MODE_RADIAL   = 1;\nconst int MODE_BARREL   = 2;\nconst int MODE_SWIRL    = 3;\nconst int MODE_DIAGONAL = 4;\n\nconst float AMOUNT_SCALE = 0.0005;\nconst float RADIAL_MULT = 4.0;\nconst float BARREL_MULT = 8.0;\nconst float INV_SQRT2 = 0.70710678118;\n\nvoid main() {\n    vec2 uv = v_texCoord;\n    vec4 original = texture(u_image0, uv);\n\n    float amount = u_float0 * AMOUNT_SCALE;\n\n    if (amount < 0.000001) {\n        fragColor = original;\n        return;\n    }\n\n    // Aspect-corrected coordinates for circular effects\n    float aspect = u_resolution.x / u_resolution.y;\n    vec2 centered = uv - 0.5;\n    vec2 corrected = vec2(centered.x * aspect, centered.y);\n    float r = length(corrected);\n    vec2 dir = r > 0.0001 ? corrected / r : vec2(0.0);\n    vec2 offset = vec2(0.0);\n\n    if (u_int0 == MODE_LINEAR) {\n        // Horizontal shift (no aspect correction needed)\n        offset = vec2(amount, 0.0);\n    }\n    else if (u_int0 == MODE_RADIAL) {\n        // Outward from center, stronger at edges\n        offset = dir * r * amount * RADIAL_MULT;\n        offset.x /= aspect;  // Convert back to UV space\n    }\n    else if (u_int0 == MODE_BARREL) {\n        // Lens distortion simulation (r² falloff)\n        offset = dir * r * r * amount * BARREL_MULT;\n        offset.x /= aspect;  // Convert back to UV space\n    }\n    else if (u_int0 == MODE_SWIRL) {\n        // Perpendicular to radial (rotational aberration)\n        vec2 perp = vec2(-dir.y, dir.x);\n        offset = perp * r * amount * RADIAL_MULT;\n        offset.x /= aspect;  // Convert back to UV space\n    }\n    else if (u_int0 == MODE_DIAGONAL) {\n        // 45° offset (no aspect correction needed)\n        offset = vec2(amount, amount) * INV_SQRT2;\n    }\n    \n    float red = texture(u_image0, uv + offset).r;\n    float green = original.g;\n    float blue = texture(u_image0, uv - offset).b;\n    \n    fragColor = vec4(red, green, blue, original.a);\n}",
+      "size_mode": "from_input",
+      "images.image0": [
+        "1388:1033",
+        0
+      ],
+      "floats.u_float0": [
+        "1388:973",
+        0
+      ],
+      "ints.u_int0": [
+        "1388:974",
+        1
+      ]
+    },
+    "class_type": "GLSLShader",
+    "_meta": {
+      "title": "GLSL Shader",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1024": {
+    "inputs": {
+      "switch": true,
+      "on_false": [
+        "1388:1015",
+        0
+      ],
+      "on_true": [
+        "1388:1023",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Переключатель | Hue and Saturation",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1019": {
+    "inputs": {
+      "value": 0
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1017": {
+    "inputs": {
+      "choice": "HSL",
+      "index": 0,
+      "option1": "HSL",
+      "option2": "HSB/HSV",
+      "option3": ""
+    },
+    "class_type": "CustomCombo",
+    "_meta": {
+      "title": "Custom Combo",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:978": {
+    "inputs": {
+      "switch": false,
+      "on_false": [
+        "1388:1024",
+        0
+      ],
+      "on_true": [
+        "1388:977",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Переключатель | Sharpen",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:976": {
+    "inputs": {
+      "value": true
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1033": {
+    "inputs": {
+      "switch": 0.2,
+      "on_false": [
+        "1388:978",
+        0
+      ],
+      "on_true": [
+        "1388:1027",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Переключатель | Glow",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1028": {
+    "inputs": {
+      "value": 7
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1029": {
+    "inputs": {
+      "value": 1
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1030": {
+    "inputs": {
+      "value": 25
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1032": {
+    "inputs": {
+      "choice": "add",
+      "index": 0,
+      "option1": "add",
+      "option2": "screen",
+      "option3": "soft",
+      "option4": "overlay",
+      "option5": "lighten",
+      "option6": ""
+    },
+    "class_type": "CustomCombo",
+    "_meta": {
+      "title": "Custom Combo",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1031": {
+    "inputs": {
+      "color": "#f29c6b"
+    },
+    "class_type": "ColorToRGBInt",
+    "_meta": {
+      "title": "Color Picker",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:975": {
+    "inputs": {
+      "switch": false,
+      "on_false": [
+        "1388:1033",
+        0
+      ],
+      "on_true": [
+        "1388:972",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Переключатель | Chromatic Aberration",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:974": {
+    "inputs": {
+      "choice": "Linear",
+      "index": 0,
+      "option1": "Linear",
+      "option2": "Radial",
+      "option3": "Barrel",
+      "option4": "Swirl",
+      "option5": "Diagonal",
+      "option6": ""
+    },
+    "class_type": "CustomCombo",
+    "_meta": {
+      "title": "Custom Combo",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:973": {
+    "inputs": {
+      "value": 0
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:992": {
+    "inputs": {
+      "switch": false,
+      "on_false": [
+        "1388:975",
+        0
+      ],
+      "on_true": [
+        "1388:979",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Переключатель | Film Grain",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:981": {
+    "inputs": {
+      "value": 0.24999999999999978
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Grain amount",
+      "cnr_id": "comfy-core",
+      "ver": "0.27.0"
+    }
+  },
+  "1388:982": {
+    "inputs": {
+      "value": 0.15
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Grain size",
+      "cnr_id": "comfy-core",
+      "ver": "0.27.0"
+    }
+  },
+  "1388:983": {
+    "inputs": {
+      "value": 0.5
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Color amount",
+      "cnr_id": "comfy-core",
+      "ver": "0.27.0"
+    }
+  },
+  "1388:984": {
+    "inputs": {
+      "value": 0
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Luminance bias",
+      "cnr_id": "comfy-core",
+      "ver": "0.27.0"
+    }
+  },
+  "1388:980": {
+    "inputs": {
+      "choice": "Smooth",
+      "index": 0,
+      "option1": "Smooth",
+      "option2": "Grainy",
+      "option3": ""
+    },
+    "class_type": "CustomCombo",
+    "_meta": {
+      "title": "Custom Combo",
+      "cnr_id": "comfy-core",
+      "ver": "0.27.0"
+    }
+  },
+  "1388:1073": {
+    "inputs": {
+      "value": 0.2
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1072": {
+    "inputs": {
+      "value": 0.2
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1020": {
+    "inputs": {
+      "value": 0
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1022": {
+    "inputs": {
+      "value": 0
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1074": {
+    "inputs": {
+      "value": true
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1018": {
+    "inputs": {
+      "choice": "Master",
+      "index": 0,
+      "option1": "Master",
+      "option2": "Reds",
+      "option3": "Yellows",
+      "option4": "Greens",
+      "option5": "Cyans",
+      "option6": "Blues",
+      "option7": "Magentas",
+      "option8": "Colorize",
+      "option9": ""
+    },
+    "class_type": "CustomCombo",
+    "_meta": {
+      "title": "Custom Combo",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1015": {
+    "inputs": {
+      "switch": true,
+      "on_false": [
+        "125",
+        0
+      ],
+      "on_true": [
+        "1388:1014",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Переключатель | Brightness and Contrast",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  },
+  "1388:1014": {
+    "inputs": {
+      "fragment_shader": "#version 300 es\nprecision highp float;\n\nuniform sampler2D u_image0;\nuniform float u_float0; // Brightness slider -100..100\nuniform float u_float1; // Contrast slider -100..100\n\nin vec2 v_texCoord;\nout vec4 fragColor;\n\nconst float MID_GRAY = 0.18;  // 18% reflectance\n\n// sRGB gamma 2.2 approximation\nvec3 srgbToLinear(vec3 c) {\n    return pow(max(c, 0.0), vec3(2.2));\n}\n\nvec3 linearToSrgb(vec3 c) {\n    return pow(max(c, 0.0), vec3(1.0/2.2));\n}\n\nfloat mapBrightness(float b) {\n    return clamp(b / 100.0, -1.0, 1.0);\n}\n\nfloat mapContrast(float c) {\n    return clamp(c / 100.0 + 1.0, 0.0, 2.0);\n}\n\nvoid main() {\n    vec4 orig = texture(u_image0, v_texCoord);\n\n    float brightness = mapBrightness(u_float0);\n    float contrast   = mapContrast(u_float1);\n\n    vec3 lin = srgbToLinear(orig.rgb);\n\n    lin = (lin - MID_GRAY) * contrast + brightness + MID_GRAY;\n\n    // Convert back to sRGB\n    vec3 result = linearToSrgb(clamp(lin, 0.0, 1.0));\n\n    fragColor = vec4(result, orig.a);\n}\n",
+      "size_mode": "from_input",
+      "images.image0": [
+        "125",
+        0
+      ],
+      "floats.u_float0": [
+        "1388:1072",
+        0
+      ],
+      "floats.u_float1": [
+        "1388:1073",
+        0
+      ]
+    },
+    "class_type": "GLSLShader",
+    "_meta": {
+      "title": "GLSL Shader",
+      "cnr_id": "comfy-core",
+      "ver": "0.41.0"
+    }
+  }
+}
