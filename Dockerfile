@@ -3,29 +3,9 @@
 # Deploy Dockerfile + handler.py + start_altushki.sh (+ download_models.sh)
 # from GitHub. Leave Docker Command empty.
 #
-# ALL models are baked into the image at build time by download_models.sh
-# (~18 GB total), so a cold worker start does not download anything.
-# nastya_000002250 ships in this repo (loras/). AMTR_epoch_4 (and nastya as a
-# fallback) come from the LORAS_HF_REPO HuggingFace repo and are pulled with
-# the HF CLI (`hf download`).
-# Build with BuildKit so tokens stay out of layers and logs (hf_token is only
-# needed when the HF repo is private):
-#
-#   DOCKER_BUILDKIT=1 docker build \
-#     --secret id=civitai_token,env=CIVITAI_TOKEN \
-#     --secret id=hf_token,env=HF_TOKEN \
-#     --build-arg LORAS_HF_REPO=<user>/<repo> \
-#     -t altushki-comfyui .
-#
-# Tunable paths (ARG, all with sane defaults):
-#   LORAS_DIR         build-context dir with private LoRA files (default loras)
-#   LORAS_HF_REPO     HF <user>/<repo> with the private LoRA files at repo root
-# Vulkan ICD paths can be configured at container startup; see README.md.
-#
-# Optional: attach a RunPod network volume to the endpoint; start_altushki.sh
-# then prefers models/<dir> from the volume (MODELS_VOLUME_DIR, default
-# /runpod-volume/models) over the baked-in copy. Send the API-format graph
-# (altushki_v2_api.json) in input.workflow per request.
+# The worker reads models from the attached volume at startup (default
+# /runpod-volume/models) and downloads only missing files. Configure
+# model credentials and Vulkan paths in the worker environment.
 
 FROM runpod/worker-comfyui:5.10.0-base
 
@@ -49,24 +29,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN uv pip install --python /opt/venv/bin/python -U huggingface_hub
 
 # ---------------------------------------------------------------- models
-# Stage the model downloader and any private LoRAs, then fetch everything the
-# workflow needs into /comfyui/models. The RUN layer changes only when the
-# registry (download_models.sh), LORAS_HF_REPO or the private loras/ contents
-# change.
+# Keep the downloader and any local LoRAs available for startup.
 ARG LORAS_DIR=loras
 COPY --chmod=0755 download_models.sh /download_models.sh
-COPY ${LORAS_DIR}/ /tmp/loras-in/
-ARG LORAS_HF_REPO
-RUN --mount=type=secret,id=civitai_token \
-    --mount=type=secret,id=hf_token \
-    mkdir -p /comfyui/models/loras \
-  && { cp -n /tmp/loras-in/*.safetensors /comfyui/models/loras/ 2>/dev/null || true; } \
-  && rm -rf /tmp/loras-in \
-  && CIVITAI_TOKEN="$(cat /run/secrets/civitai_token 2>/dev/null || true)" \
-     HF_TOKEN="$(cat /run/secrets/hf_token 2>/dev/null || true)" \
-     LORAS_HF_REPO="$LORAS_HF_REPO" \
-     bash /download_models.sh /comfyui/models \
-  && du -sh /comfyui/models/*
+COPY ${LORAS_DIR}/ /opt/altushki/loras/
 
 # The base image ships ComfyUI 0.34.0; altushki_v2_api.json uses core nodes up
 # to 0.41.0 (GLSLShader, CustomCombo, ColorToRGBInt, ComfySwitchNode,

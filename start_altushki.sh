@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# Container startup. The image already carries every model baked in at build
-# time (Dockerfile RUN download_models.sh). This wrapper:
+# Container startup. This wrapper:
 #   1. links model dirs from the RunPod network volume (if attached) into
 #      /comfyui/models, so downloads persist on the volume instead of ephemeral
 #      container disk,
-#   2. re-runs download_models.sh to fetch anything still missing (e.g. the
-#      private LoRAs when LORAS_HF_REPO is set at runtime),
+#   2. copies any bundled LoRAs that are missing, then fetches missing files,
 #   3. execs the base image's /start.sh (ComfyUI + RunPod handler).
 #
 # Optional env:
@@ -13,10 +11,11 @@
 #   CIVITAI_TOKEN       needed only if something is still missing at runtime
 #   LORAS_HF_REPO       HF <user>/<repo>; private LoRAs pulled via the HF CLI
 #   HF_TOKEN            HuggingFace token (only for a private LORAS_HF_REPO)
-#   SKIP_MODEL_CHECK=1  skip all checks and hand over to /start.sh
+#   SKIP_MODEL_CHECK=1  skip model checks and downloads after setting up paths
 set -euo pipefail
 
-VOLUME_MODELS="${MODELS_VOLUME_DIR:-/runpod-volume/models}"
+DEFAULT_VOLUME_MODELS=/runpod-volume/models
+VOLUME_MODELS="${MODELS_VOLUME_DIR:-$DEFAULT_VOLUME_MODELS}"
 COMFY_MODELS=/comfyui/models
 
 log() { echo "start_altushki: $*"; }
@@ -63,28 +62,40 @@ elif ! grep -q 'libEGL_nvidia\.so\.0' "$VK_DRIVER_FILES" 2>/dev/null; then
   fi
 fi
 
+# ---------------------------------------------------------------- volume link
+if [ -d "$VOLUME_MODELS" ] || { [ "$VOLUME_MODELS" = "$DEFAULT_VOLUME_MODELS" ] && mountpoint -q /runpod-volume; }; then
+  for dir in checkpoints loras text_encoders vae; do
+    mkdir -p "$VOLUME_MODELS/$dir"
+    volume_dir="$(realpath "$VOLUME_MODELS/$dir")"
+    if [ "$COMFY_MODELS/$dir" -ef "$volume_dir" ]; then
+      continue
+    fi
+    rm -rf "${COMFY_MODELS:?}/$dir"
+    ln -s "$volume_dir" "$COMFY_MODELS/$dir"
+    log "linked models/$dir -> $volume_dir"
+  done
+else
+  log "no models volume at $VOLUME_MODELS; using container storage"
+fi
+
+# Use included LoRAs as a fallback without replacing existing models.
+for src in /opt/altushki/loras/*.safetensors; do
+  dest="$COMFY_MODELS/loras/${src##*/}"
+  if [ -f "$src" ] && [ -s "$src" ] && [ ! -s "$dest" ]; then
+    tmp="$(mktemp "$dest.part.XXXXXX")"
+    if ! cp -- "$src" "$tmp" || ! chmod 644 "$tmp" || ! mv -fT -- "$tmp" "$dest"; then
+      rm -f -- "$tmp"
+      exit 1
+    fi
+  fi
+done
+
 if [ "${SKIP_MODEL_CHECK:-0}" = "1" ]; then
   log "SKIP_MODEL_CHECK=1; skipping model check and downloads"
   exec /start.sh
 fi
 
-# ---------------------------------------------------------------- volume link
-if [ -d "$VOLUME_MODELS" ]; then
-  for dir in checkpoints loras text_encoders vae; do
-    if [ -d "$VOLUME_MODELS/$dir" ]; then
-      rm -rf "${COMFY_MODELS:?}/$dir"
-      ln -s "$VOLUME_MODELS/$dir" "$COMFY_MODELS/$dir"
-      log "linked models/$dir -> $VOLUME_MODELS/$dir"
-    fi
-  done
-else
-  log "no network volume at $VOLUME_MODELS; using models baked into the image"
-fi
-
-# ------------------------------------------------------- fill remaining gaps
-# With a volume attached this writes into the volume (symlinked dirs), so a
-# spot/interruption restart does not re-download. Without a volume the image
-# is already complete and this is a no-op unless files are missing.
+# Resolved model paths point to the volume when attached.
 /bin/bash /download_models.sh "$COMFY_MODELS"
 
 log "all required model files ready; starting ComfyUI"

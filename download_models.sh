@@ -2,7 +2,7 @@
 # Download every model file the altushki_v2 workflow needs into $1 (default
 # /comfyui/models), verifying SHA256 of freshly downloaded files. Files that
 # are already present and non-empty are left untouched, so this is cheap to
-# call both at docker build time and at container start.
+# call both when preparing the volume and at container start.
 #
 # Env:
 #   CIVITAI_TOKEN   Civitai API token (required for the civitai-sourced files)
@@ -18,36 +18,33 @@ TARGET="${1:-/comfyui/models}"
 
 log() { echo "download_models: $*"; }
 
-fetch() { # fetch <url> <dest>
-  local url="$1" dest="$2"
+fetch() { # fetch <url> <dest> <expected_sha256_or_->
+  local url="$1" dest="$2" want="$3" tmp got
   local -a args=(-q --tries=3 --retry-connrefused --timeout=120)
   # Only ever send the HF token to huggingface.co, never to other hosts.
   case "$url" in
     https://huggingface.co/*)
       [ -n "${HF_TOKEN:-}" ] && args+=(--header="Authorization: Bearer $HF_TOKEN") ;;
   esac
+  tmp="$(mktemp "$dest.part.XXXXXX")" || return 1
   log "downloading $(basename "$dest")"
-  if wget "${args[@]}" -O "$dest.part" "$url"; then
-    mv "$dest.part" "$dest"
-  else
-    rm -f "$dest.part"
-    log "ERROR: download failed: $url" >&2
+  if ! wget "${args[@]}" -O "$tmp" "$url" || [ ! -s "$tmp" ]; then
+    rm -f -- "$tmp"
+    log "ERROR: download failed: ${url%%\?*}" >&2
     return 1
   fi
-}
-
-# download_sha256 <expected_sha256> <dest> <url>; returns non-zero on failure
-download_sha256() {
-  local want="$1" dest="$2" url="$3"
-  fetch "$url" "$dest" || return 1
-  local got
-  got="$(sha256sum "$dest" | cut -d' ' -f1)"
-  if [ "$got" != "$want" ]; then
-    log "ERROR: sha256 mismatch for $(basename "$dest"): got $got want $want" >&2
-    rm -f "$dest"
+  if [ "$want" != "-" ]; then
+    if ! got="$(sha256sum "$tmp" | cut -d' ' -f1)" || [ "$got" != "$want" ]; then
+      log "ERROR: sha256 verification failed for $(basename "$dest"): got $got want $want" >&2
+      rm -f -- "$tmp"
+      return 1
+    fi
+    log "sha256 OK: $(basename "$dest")"
+  fi
+  if ! chmod 644 "$tmp" || ! mv -fT -- "$tmp" "$dest"; then
+    rm -f -- "$tmp"
     return 1
   fi
-  log "sha256 OK: $(basename "$dest")"
 }
 
 civitai_url() { # civitai_url <version_id>
@@ -70,10 +67,12 @@ hf_cli() { # run the HuggingFace CLI wherever it lives
 
 hf_fetch() { # hf_fetch <repo_id> <filename> <dest>; auth via HF_TOKEN env
   local repo="$1" fname="$2" dest="$3" tmp
-  tmp="$(mktemp -d)"
+  tmp="$(mktemp -d "$dest.part.XXXXXX")" || return 1
   log "hf download $repo/$fname"
   if hf_cli download "$repo" "$fname" --repo-type model --local-dir "$tmp" \
-     && mv "$tmp/$fname" "$dest"; then
+     && [ -s "$tmp/$fname" ] \
+     && chmod 644 "$tmp/$fname" \
+     && mv -fT -- "$tmp/$fname" "$dest"; then
     rm -rf "$tmp"
   else
     rm -rf "$tmp"
@@ -132,7 +131,7 @@ for entry in "${missing[@]}"; do
   case "$url" in
     hf:*) # private LoRA from the LORAS_HF_REPO repo, fetched with the HF CLI
       if [ -z "${LORAS_HF_REPO:-}" ]; then
-        log "WARNING: $rel has no source (put the file into loras/ at build time or set LORAS_HF_REPO)" >&2
+        log "WARNING: $rel has no source (provide the file or set LORAS_HF_REPO)" >&2
       elif hf_fetch "$LORAS_HF_REPO" "${url#hf:}" "$TARGET/$rel"; then
         log "downloaded (no sha256 to verify): $rel"
         ok=1
@@ -140,16 +139,16 @@ for entry in "${missing[@]}"; do
       ;;
     "")
       log "WARNING: $rel has no source URL in the registry" >&2 ;;
-    *)
-      if [ "$sha" = "-" ]; then
-        if fetch "$url" "$TARGET/$rel"; then
-          log "downloaded (no sha256 to verify): $rel"
-          ok=1
-        fi
-      elif download_sha256 "$sha" "$TARGET/$rel" "$url"; then
+    https://civitai.com/*)
+      if [ -z "${CIVITAI_TOKEN:-}" ]; then
+        log "ERROR: CIVITAI_TOKEN is required to download $rel" >&2
+      elif fetch "$url" "$TARGET/$rel" "$sha"; then
         ok=1
-      fi
-      ;;
+      fi ;;
+    *)
+      if fetch "$url" "$TARGET/$rel" "$sha"; then
+        ok=1
+      fi ;;
   esac
   [ "$ok" = 1 ] || failed+=("$rel")
 done
@@ -157,7 +156,7 @@ done
 if [ "${#failed[@]}" -gt 0 ]; then
   log "ERROR: ${#failed[@]} model file(s) could not be provided:" >&2
   printf '  - %s\n' "${failed[@]}" >&2
-  log "Hint: civitai downloads need CIVITAI_TOKEN; private LoRAs need loras/ at build time or LORAS_HF_REPO (HF_TOKEN if the HF repo is private)." >&2
+  log "Hint: Civitai downloads need CIVITAI_TOKEN; provide the private LoRA files or set LORAS_HF_REPO (and HF_TOKEN for a private repo)." >&2
   exit 1
 fi
 
