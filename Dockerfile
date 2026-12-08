@@ -57,6 +57,11 @@ RUN uv pip install --python /opt/venv/bin/python -c /opt/torch-constraints.txt \
 
 RUN uv pip check --python /opt/venv/bin/python
 
+# Use estimate-based model loading in both worker startup modes.
+RUN test "$(grep -Fc '/comfyui/main.py --disable-auto-launch' /start.sh)" -eq 2 \
+    && sed -i 's|/comfyui/main.py --disable-auto-launch|/comfyui/main.py --disable-dynamic-vram --disable-auto-launch|' /start.sh \
+    && test "$(grep -Fc '/comfyui/main.py --disable-dynamic-vram --disable-auto-launch' /start.sh)" -eq 2
+
 # Mount points for the volume links; start_altushki.sh replaces/uses them.
 RUN mkdir -p /comfyui/models/{checkpoints,loras,text_encoders,vae}
 
