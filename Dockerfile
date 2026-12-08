@@ -44,18 +44,20 @@ RUN test -f main.py && test -x /opt/venv/bin/python \
     && git fetch --tags origin \
     && git checkout v0.47.4
 
-# Keep the CUDA-enabled PyTorch stack from the base image during resolution.
-# The RunPod image uses uv; pip is not guaranteed to be installed in its venv.
-RUN uv pip freeze --python /opt/venv/bin/python \
-         | sed -n -E '/^(torch|torchvision|torchaudio)==/p' > /opt/torch-constraints.txt
-RUN test -s /opt/torch-constraints.txt || { \
-      echo 'No torch versions found in /opt/venv; inspect base image Python environment.' >&2; exit 1; }
+# Replace the base image's cu128 wheels and Python CUDA 12 libraries.
+RUN printf '%s\n' 'torch==2.11.0+cu130' 'torchvision==0.26.0+cu130' 'torchaudio==2.11.0+cu130' > /opt/torch-constraints.txt \
+    && uv pip freeze --python /opt/venv/bin/python \
+       | sed -nE 's/^(nvidia-[a-z0-9-]+-cu12)==.*/\1/p' \
+       | xargs -r uv pip uninstall --python /opt/venv/bin/python \
+    && uv pip install --no-cache --python /opt/venv/bin/python \
+         --index-url https://download.pytorch.org/whl/cu130 -r /opt/torch-constraints.txt
 
-# Refresh the 0.34.0 dependency set against the upgraded core requirements.
+# Keep the cu130 builds while installing the upgraded ComfyUI requirements.
 RUN uv pip install --python /opt/venv/bin/python -c /opt/torch-constraints.txt \
       -r /comfyui/requirements.txt
 
-RUN uv pip check --python /opt/venv/bin/python
+RUN uv pip check --python /opt/venv/bin/python \
+    && /opt/venv/bin/python -c 'import torch, torchaudio, torchvision; print("PyTorch", torch.__version__, "CUDA", torch.version.cuda); assert torch.version.cuda == "13.0"'
 
 # Keep models on the GPU in both worker startup modes.
 RUN test "$(grep -Fc '/comfyui/main.py --disable-auto-launch' /start.sh)" -eq 2 \
