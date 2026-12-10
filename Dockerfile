@@ -3,9 +3,9 @@
 # Deploy Dockerfile + handler.py + start_altushki.sh (+ download_models.sh)
 # from GitHub. Leave Docker Command empty.
 #
-# At startup the worker copies volume models (default /runpod-volume/models)
-# to the container disk and downloads only missing files. Configure model
-# credentials and Vulkan paths in the worker environment.
+# When HF_CACHED_MODEL_REPO is set, the worker uses the RunPod Cached Models
+# snapshot. Otherwise it copies models from the attached volume and downloads
+# any missing files. Configure volume paths in the worker environment.
 
 FROM runpod/worker-comfyui:5.10.0-base
 

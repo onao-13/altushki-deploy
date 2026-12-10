@@ -3,8 +3,12 @@
 #   1. copies model files from the RunPod volume to local /comfyui/models,
 #   2. copies any bundled LoRAs that are missing, then fetches missing files,
 #   3. execs the base image's /start.sh (ComfyUI + RunPod handler).
+# RunPod Cached Models uses links to an existing Hugging Face snapshot.
 #
 # Optional env:
+#   HF_CACHED_MODEL_REPO      repo enabled in RunPod Cached Models (owner/name)
+#   HF_CACHED_MODEL_REVISION  optional exact commit SHA to use from the cache
+#   HF_HUB_CACHE              cache root (default /runpod-volume/huggingface-cache/hub)
 #   MODELS_VOLUME_DIR   volume path (default /runpod-volume/models)
 #   CIVITAI_TOKEN       needed only if something is still missing at runtime
 #   LORAS_HF_REPO       HF <user>/<repo>; private LoRAs pulled via the HF CLI
@@ -14,8 +18,46 @@ set -euo pipefail
 
 VOLUME_MODELS="${MODELS_VOLUME_DIR:-/runpod-volume/models}"
 COMFY_MODELS=/comfyui/models
+CACHED_MODEL_REPO="${HF_CACHED_MODEL_REPO:-}"
 
 log() { echo "start_altushki: $*"; }
+
+resolve_cached_snapshot() {
+  local cache_dir="${HF_HUB_CACHE:-/runpod-volume/huggingface-cache/hub}"
+  local revision="${HF_CACHED_MODEL_REVISION:-}"
+  local repo_dir snapshot
+  local -a candidates=()
+
+  if [[ ! "$CACHED_MODEL_REPO" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
+    log "ERROR: HF_CACHED_MODEL_REPO must be in owner/name format" >&2
+    return 1
+  fi
+  repo_dir="$cache_dir/models--${CACHED_MODEL_REPO%/*}--${CACHED_MODEL_REPO#*/}"
+
+  if [ -z "$revision" ] && [ -f "$repo_dir/refs/main" ]; then
+    revision="$(<"$repo_dir/refs/main")"
+  fi
+  if [ -z "$revision" ]; then
+    for snapshot in "$repo_dir"/snapshots/*; do
+      if [[ -d "$snapshot" && "${snapshot##*/}" =~ ^[0-9a-f]{40}$ ]]; then
+        candidates+=("$snapshot")
+      fi
+    done
+    if [ "${#candidates[@]}" -gt 1 ]; then
+      log "ERROR: several cached snapshots at $repo_dir; set HF_CACHED_MODEL_REVISION" >&2
+      return 1
+    fi
+    if [ "${#candidates[@]}" -eq 1 ]; then
+      revision="${candidates[0]##*/}"
+    fi
+  fi
+  snapshot="$repo_dir/snapshots/$revision"
+  if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]] || [ ! -d "$snapshot" ]; then
+    log "ERROR: cached model $CACHED_MODEL_REPO is unavailable at $snapshot; check Model in RunPod" >&2
+    return 1
+  fi
+  realpath -e -- "$snapshot"
+}
 
 # Preserve an explicitly configured loader path. Otherwise reuse an EGL ICD
 # on the attached network volume, or use container storage when none is mounted.
@@ -23,7 +65,7 @@ custom_vk_driver="${VK_DRIVER_FILES:-}"
 if [ -z "$custom_vk_driver" ]; then
   if [ -n "${VULKAN_ICD_JSON:-}" ]; then
     VK_DRIVER_FILES="$VULKAN_ICD_JSON"
-  elif [ -d /runpod-volume ]; then
+  elif [ -z "$CACHED_MODEL_REPO" ] && [ -d /runpod-volume ]; then
     VK_DRIVER_FILES=/runpod-volume/nvidia-egl-icd.json
   else
     VK_DRIVER_FILES=/workspace/runpod-slim/nvidia-egl-icd.json
@@ -59,7 +101,7 @@ elif ! grep -q 'libEGL_nvidia\.so\.0' "$VK_DRIVER_FILES" 2>/dev/null; then
   fi
 fi
 
-# ----------------------------------------------------------------- local copy
+# ---------------------------------------------------- local model directories
 if [ -L "$COMFY_MODELS" ]; then
   log "ERROR: expected a local model directory at $COMFY_MODELS" >&2
   exit 1
@@ -75,6 +117,13 @@ for dir in checkpoints loras text_encoders vae; do
     volume_dirs+=("$VOLUME_MODELS/$dir")
   fi
 done
+
+if [ -n "$CACHED_MODEL_REPO" ]; then
+  cached_snapshot="$(resolve_cached_snapshot)"
+  /bin/bash /download_models.sh --link-from "$cached_snapshot" "$COMFY_MODELS"
+  log "using RunPod cached model snapshot $cached_snapshot"
+  exec /start.sh
+fi
 
 if [ "${#volume_dirs[@]}" -gt 0 ]; then
   log "copying models from $VOLUME_MODELS to $COMFY_MODELS"

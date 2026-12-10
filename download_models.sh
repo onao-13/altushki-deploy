@@ -3,6 +3,7 @@
 # /comfyui/models), verifying SHA256 of freshly downloaded files. Files that
 # are already present and non-empty are left untouched, so this is cheap to
 # call both when preparing the volume and at container start.
+# --link-from SOURCE TARGET links the registered files from a cached snapshot.
 #
 # Env:
 #   CIVITAI_TOKEN   Civitai API token (required for the civitai-sourced files)
@@ -14,7 +15,17 @@
 #   SKIP_MODEL_CHECK=1  exit immediately without checking/downloading
 set -uo pipefail
 
-TARGET="${1:-/comfyui/models}"
+LINK_SOURCE=""
+if [ "${1:-}" = "--link-from" ]; then
+  if [ "$#" -ne 3 ] || [ -z "$2" ] || [ -z "$3" ]; then
+    echo "Usage: $0 --link-from SOURCE TARGET" >&2
+    exit 2
+  fi
+  LINK_SOURCE="$2"
+  TARGET="$3"
+else
+  TARGET="${1:-/comfyui/models}"
+fi
 
 log() { echo "download_models: $*"; }
 
@@ -98,6 +109,32 @@ declare -a MODELS=(
   # LoRA: Nastya character - ships in the repo (loras/); LORAS_HF_REPO is a fallback
   "loras/nastya_000002250.safetensors|-|hf:nastya_000002250.safetensors"
 )
+
+if [ -n "$LINK_SOURCE" ]; then
+  model_paths=()
+  sources=()
+  missing=0
+  for entry in "${MODELS[@]}"; do
+    rel="${entry%%|*}"
+    src="$LINK_SOURCE/$rel"
+    if [ ! -e "$src" ] && [ -e "$LINK_SOURCE/${rel##*/}" ]; then
+      src="$LINK_SOURCE/${rel##*/}"
+    fi
+    if [ ! -f "$src" ] || [ ! -s "$src" ]; then
+      log "ERROR: missing or empty model file: $src" >&2
+      missing=1
+    fi
+    model_paths+=("$rel")
+    sources+=("$src")
+  done
+  [ "$missing" -eq 0 ] || exit 1
+  for index in "${!model_paths[@]}"; do
+    rel="${model_paths[$index]}"
+    mkdir -p "$TARGET/${rel%/*}" && ln -sfnT -- "${sources[$index]}" "$TARGET/$rel" || exit 1
+  done
+  log "linked ${#model_paths[@]} required model files to $TARGET"
+  exit 0
+fi
 
 if [ "${SKIP_MODEL_CHECK:-0}" = "1" ]; then
   log "SKIP_MODEL_CHECK=1; skipping model check and downloads"
