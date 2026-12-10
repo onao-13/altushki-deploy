@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # Container startup. This wrapper:
-#   1. links model dirs from the RunPod network volume (if attached) into
-#      /comfyui/models, so downloads persist on the volume instead of ephemeral
-#      container disk,
+#   1. copies model files from the RunPod volume to local /comfyui/models,
 #   2. copies any bundled LoRAs that are missing, then fetches missing files,
 #   3. execs the base image's /start.sh (ComfyUI + RunPod handler).
 #
@@ -11,11 +9,10 @@
 #   CIVITAI_TOKEN       needed only if something is still missing at runtime
 #   LORAS_HF_REPO       HF <user>/<repo>; private LoRAs pulled via the HF CLI
 #   HF_TOKEN            HuggingFace token (only for a private LORAS_HF_REPO)
-#   SKIP_MODEL_CHECK=1  skip model checks and downloads after setting up paths
+#   SKIP_MODEL_CHECK=1  skip model checks and downloads after the local copy
 set -euo pipefail
 
-DEFAULT_VOLUME_MODELS=/runpod-volume/models
-VOLUME_MODELS="${MODELS_VOLUME_DIR:-$DEFAULT_VOLUME_MODELS}"
+VOLUME_MODELS="${MODELS_VOLUME_DIR:-/runpod-volume/models}"
 COMFY_MODELS=/comfyui/models
 
 log() { echo "start_altushki: $*"; }
@@ -62,20 +59,36 @@ elif ! grep -q 'libEGL_nvidia\.so\.0' "$VK_DRIVER_FILES" 2>/dev/null; then
   fi
 fi
 
-# ---------------------------------------------------------------- volume link
-if [ -d "$VOLUME_MODELS" ] || { [ "$VOLUME_MODELS" = "$DEFAULT_VOLUME_MODELS" ] && mountpoint -q /runpod-volume; }; then
-  for dir in checkpoints loras text_encoders vae; do
-    mkdir -p "$VOLUME_MODELS/$dir"
-    volume_dir="$(realpath "$VOLUME_MODELS/$dir")"
-    if [ "$COMFY_MODELS/$dir" -ef "$volume_dir" ]; then
-      continue
-    fi
-    rm -rf "${COMFY_MODELS:?}/$dir"
-    ln -s "$volume_dir" "$COMFY_MODELS/$dir"
-    log "linked models/$dir -> $volume_dir"
-  done
+# ----------------------------------------------------------------- local copy
+if [ -L "$COMFY_MODELS" ]; then
+  log "ERROR: expected a local model directory at $COMFY_MODELS" >&2
+  exit 1
+fi
+
+volume_dirs=()
+for dir in checkpoints loras text_encoders vae; do
+  if [ -L "$COMFY_MODELS/$dir" ]; then
+    rm -- "$COMFY_MODELS/$dir"
+  fi
+  mkdir -p "$COMFY_MODELS/$dir"
+  if [ -d "$VOLUME_MODELS/$dir" ]; then
+    volume_dirs+=("$VOLUME_MODELS/$dir")
+  fi
+done
+
+if [ "${#volume_dirs[@]}" -gt 0 ]; then
+  log "copying models from $VOLUME_MODELS to $COMFY_MODELS"
+  copy_started=$SECONDS
+  # Resolve source symlinks to local files. Ignore unfinished model downloads.
+  if ! rsync -rLt --omit-dir-times --exclude='*.part.*' --stats -- \
+    "${volume_dirs[@]}" "$COMFY_MODELS/"; then
+    log "ERROR: failed to copy models to $COMFY_MODELS" >&2
+    df -h "$COMFY_MODELS" >&2
+    exit 1
+  fi
+  log "local model copy completed in $((SECONDS - copy_started))s"
 else
-  log "no models volume at $VOLUME_MODELS; using container storage"
+  log "no model directories found at $VOLUME_MODELS; using container storage"
 fi
 
 # Use included LoRAs as a fallback without replacing existing models.
@@ -95,7 +108,6 @@ if [ "${SKIP_MODEL_CHECK:-0}" = "1" ]; then
   exec /start.sh
 fi
 
-# Resolved model paths point to the volume when attached.
 /bin/bash /download_models.sh "$COMFY_MODELS"
 
 log "all required model files ready; starting ComfyUI"

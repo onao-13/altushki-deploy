@@ -3,9 +3,9 @@
 # Deploy Dockerfile + handler.py + start_altushki.sh (+ download_models.sh)
 # from GitHub. Leave Docker Command empty.
 #
-# The worker reads models from the attached volume at startup (default
-# /runpod-volume/models) and downloads only missing files. Configure
-# model credentials and Vulkan paths in the worker environment.
+# At startup the worker copies volume models (default /runpod-volume/models)
+# to the container disk and downloads only missing files. Configure model
+# credentials and Vulkan paths in the worker environment.
 
 FROM runpod/worker-comfyui:5.10.0-base
 
@@ -17,7 +17,7 @@ COPY handler.py /handler.py
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      git ca-certificates curl wget util-linux \
+      git ca-certificates curl wget util-linux rsync \
     && rm -rf /var/lib/apt/lists/*
 
 # ------------------------------------------------- Vulkan ICD (GLSL/postproc)
@@ -64,10 +64,10 @@ RUN test "$(grep -Fc '/comfyui/main.py --disable-auto-launch' /start.sh)" -eq 2 
     && sed -i 's|/comfyui/main.py --disable-auto-launch|/comfyui/main.py --gpu-only --disable-auto-launch|' /start.sh \
     && test "$(grep -Fc '/comfyui/main.py --gpu-only --disable-auto-launch' /start.sh)" -eq 2
 
-# Mount points for the volume links; start_altushki.sh replaces/uses them.
+# Keep real model directories on the container disk.
 RUN mkdir -p /comfyui/models/{checkpoints,loras,text_encoders,vae}
 
-# Startup wrapper: prefer volume models, fill any remaining gaps, exec /start.sh.
+# Startup wrapper: stage models locally before exec'ing /start.sh.
 COPY --chmod=0755 start_altushki.sh /start_altushki.sh
 
 # Preserve the base image's ComfyUI and RunPod handler startup (via the wrapper).
