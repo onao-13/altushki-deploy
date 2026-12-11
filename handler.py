@@ -7,9 +7,7 @@ import runpod
 
 @lru_cache(maxsize=1)
 def load_worker_handler():
-    # The base image (runpod/worker-comfyui) ships its own ComfyUI job handler;
-    # the Dockerfile preserves it at /opt/runpod-comfyui-handler.py before this
-    # file replaces /handler.py.
+    # The Dockerfile places the upstream Serverless job handler in /opt.
     source = Path("/opt/runpod-comfyui-handler.py")
     spec = importlib.util.spec_from_file_location(
         "runpod_comfyui_handler", source

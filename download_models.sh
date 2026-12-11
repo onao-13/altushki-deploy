@@ -3,7 +3,11 @@
 # /comfyui/models), verifying SHA256 of freshly downloaded files. Files that
 # are already present and non-empty are left untouched, so this is cheap to
 # call both when preparing the volume and at container start.
+# --copy-from SOURCE TARGET stages the registered files from an existing
+# directory for the baked image.
 # --link-from SOURCE TARGET links the registered files from a cached snapshot.
+# --fetch-archive HTTPS_URL TARGET extracts the registered files from a
+# remote tar.gz archive for the baked image.
 #
 # Env:
 #   CIVITAI_TOKEN   Civitai API token (required for the civitai-sourced files)
@@ -15,17 +19,24 @@
 #   SKIP_MODEL_CHECK=1  exit immediately without checking/downloading
 set -uo pipefail
 
-LINK_SOURCE=""
-if [ "${1:-}" = "--link-from" ]; then
-  if [ "$#" -ne 3 ] || [ -z "$2" ] || [ -z "$3" ]; then
-    echo "Usage: $0 --link-from SOURCE TARGET" >&2
-    exit 2
-  fi
-  LINK_SOURCE="$2"
-  TARGET="$3"
-else
-  TARGET="${1:-/comfyui/models}"
-fi
+LOCAL_SOURCE=""
+ARCHIVE_URL=""
+mode="${1:-}"
+case "$mode" in
+  --copy-from|--link-from|--fetch-archive)
+    if [ "$#" -ne 3 ] || [ -z "$2" ] || [ -z "$3" ]; then
+      echo "Usage: $0 $1 SOURCE TARGET" >&2
+      exit 2
+    fi
+    if [ "$mode" = "--fetch-archive" ]; then
+      ARCHIVE_URL="$2"
+    else
+      LOCAL_SOURCE="$2"
+    fi
+    TARGET="$3"
+    ;;
+  *) TARGET="${1:-/comfyui/models}" ;;
+esac
 
 log() { echo "download_models: $*"; }
 
@@ -110,29 +121,64 @@ declare -a MODELS=(
   "loras/nastya_000002250.safetensors|-|hf:nastya_000002250.safetensors"
 )
 
-if [ -n "$LINK_SOURCE" ]; then
+if [ -n "$LOCAL_SOURCE" ] || [ -n "$ARCHIVE_URL" ]; then
   model_paths=()
+  for entry in "${MODELS[@]}"; do
+    model_paths+=("${entry%%|*}")
+  done
+fi
+
+if [ -n "$ARCHIVE_URL" ]; then
+  if [[ "$ARCHIVE_URL" != https://* ]]; then
+    log "ERROR: the model archive URL must use HTTPS" >&2
+    exit 1
+  fi
+  log "downloading the model archive"
+  mkdir -p "$TARGET" || exit 1
+  if ! curl --fail --silent --location --proto '=https' --proto-redir '=https' \
+    --connect-timeout 30 --speed-limit 1 --speed-time 120 -- "$ARCHIVE_URL" \
+    | tar -xz --directory="$TARGET" --no-same-owner --no-same-permissions -- "${model_paths[@]}"; then
+    log "ERROR: could not download and extract the model archive" >&2
+    exit 1
+  fi
+  for rel in "${model_paths[@]}"; do
+    if [ -L "$TARGET/$rel" ] || [ ! -f "$TARGET/$rel" ] || [ ! -s "$TARGET/$rel" ]; then
+      log "ERROR: expected a non-empty model file: $TARGET/$rel" >&2
+      exit 1
+    fi
+  done
+  log "extracted ${#model_paths[@]} required model files to $TARGET"
+  exit 0
+fi
+
+if [ -n "$LOCAL_SOURCE" ]; then
   sources=()
   missing=0
-  for entry in "${MODELS[@]}"; do
-    rel="${entry%%|*}"
-    src="$LINK_SOURCE/$rel"
-    if [ ! -e "$src" ] && [ -e "$LINK_SOURCE/${rel##*/}" ]; then
-      src="$LINK_SOURCE/${rel##*/}"
+  prepared=copied
+  for rel in "${model_paths[@]}"; do
+    src="$LOCAL_SOURCE/$rel"
+    if [ "$mode" = "--link-from" ] && [ ! -e "$src" ] && [ -e "$LOCAL_SOURCE/${rel##*/}" ]; then
+      src="$LOCAL_SOURCE/${rel##*/}"
     fi
     if [ ! -f "$src" ] || [ ! -s "$src" ]; then
       log "ERROR: missing or empty model file: $src" >&2
       missing=1
     fi
-    model_paths+=("$rel")
     sources+=("$src")
   done
   [ "$missing" -eq 0 ] || exit 1
   for index in "${!model_paths[@]}"; do
     rel="${model_paths[$index]}"
-    mkdir -p "$TARGET/${rel%/*}" && ln -sfnT -- "${sources[$index]}" "$TARGET/$rel" || exit 1
+    mkdir -p "$TARGET/${rel%/*}" || exit 1
+    if [ "$mode" = "--link-from" ]; then
+      ln -sfnT -- "${sources[$index]}" "$TARGET/$rel" || exit 1
+      prepared=linked
+    else
+      log "copying $rel"
+      cp -L -- "${sources[$index]}" "$TARGET/$rel" || exit 1
+    fi
   done
-  log "linked ${#model_paths[@]} required model files to $TARGET"
+  log "$prepared ${#model_paths[@]} required model files to $TARGET"
   exit 0
 fi
 

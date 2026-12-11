@@ -3,6 +3,7 @@
 #   1. copies model files from the RunPod volume to local /comfyui/models,
 #   2. copies any bundled LoRAs that are missing, then fetches missing files,
 #   3. execs the base image's /start.sh (ComfyUI + RunPod handler).
+# The baked image already includes the model files and goes straight to step 3.
 # RunPod Cached Models uses links to an existing Hugging Face snapshot.
 #
 # Optional env:
@@ -65,7 +66,8 @@ custom_vk_driver="${VK_DRIVER_FILES:-}"
 if [ -z "$custom_vk_driver" ]; then
   if [ -n "${VULKAN_ICD_JSON:-}" ]; then
     VK_DRIVER_FILES="$VULKAN_ICD_JSON"
-  elif [ -z "$CACHED_MODEL_REPO" ] && [ -d /runpod-volume ]; then
+  elif [ "${ALTUSHKI_BAKED_MODELS:-0}" != "1" ] \
+    && [ -z "$CACHED_MODEL_REPO" ] && [ -d /runpod-volume ]; then
     VK_DRIVER_FILES=/runpod-volume/nvidia-egl-icd.json
   else
     VK_DRIVER_FILES=/workspace/runpod-slim/nvidia-egl-icd.json
@@ -99,6 +101,11 @@ elif ! grep -q 'libEGL_nvidia\.so\.0' "$VK_DRIVER_FILES" 2>/dev/null; then
   else
     log "WARNING: NVIDIA Vulkan ICD source not found or equals destination; GLSLShader nodes may fail" >&2
   fi
+fi
+
+if [ "${ALTUSHKI_BAKED_MODELS:-0}" = "1" ]; then
+  log "using baked model files in $COMFY_MODELS"
+  exec /start.sh
 fi
 
 # ---------------------------------------------------- local model directories
